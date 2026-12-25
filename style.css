@@ -1,1 +1,664 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+#start-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: #101827;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+}
+
+
+#start-screen,
+#start-screen * {
+    font-family: 'Press Start 2P', monospace;
+}
+
+
+#start-screen h1 {
+    font-size: 36px;
+    color: #e7c66d;
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+
+#start-screen p {
+    color: #a5b2c5;
+    font-size: 9px;
+    text-align: center;
+}
+
+
+.menu-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 320px;
+    max-width: 85%;
+    margin-top: 35px;
+}
+
+
+.menu-buttons button {
+    padding: 20px 10px;
+    background: #26364b;
+    color: white;
+    border: 2px solid #7589a4;
+    font-size: 11px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+
+.menu-buttons button:hover:not(:disabled) {
+    background: #405675;
+    transform: scale(1.04);
+}
+
+
+#party-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+
+#party-btn span {
+    display: block;
+    font-size: 7px;
+    color: #e7c66d;
+    margin-top: 12px;
+}
+
+
+* {
+  box-sizing: border-box;
+}
+
+
+
+
+body {
+font-family: 'Press Start 2P', monospace;
+  margin: 0;
+  background: #ffffff;
+  color: #222222;
+  font-family: Arial, sans-serif;
+}
+
+
+
+
+.game {
+    font-family: 'Press Start 2P', monospace;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  position: relative;
+  padding: 25px;
+}
+
+
+
+
+/* DEPTH AND SCORE */
+
+
+
+
+.hud {
+font-family: 'Press Start 2P', monospace;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+
+
+
+.stat {
+  background: #eeeeee;
+  padding: 12px 18px;
+  min-width: 130px;
+  border-radius:6px;
+}
+
+
+
+
+.stat.right {
+  text-align: right;
+}
+
+
+
+
+.label {
+  display: block;
+  color: #666666;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+
+
+
+.stat strong {
+  font-size: 25px;
+  color: #222222;
+}
+
+
+
+
+/* PROMPT INDICATOR */
+
+
+
+
+.progress-area {
+  position: absolute;
+  top: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+ 
+}
+
+
+
+
+.progress-label {
+  background: #eeeeee;
+  padding: 12px 22px;
+  font-size: 20px;
+  color: #555555;
+  white-space: nowrap;
+  border-radius:6px;
+  font-weight:bold;
+}
+
+
+
+
+/* QUESTION */
+
+
+
+
+.prompt {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 50%;
+  max-width: 500px;
+
+
+  overflow-wrap:break-word;
+  padding: 12px;
+  box-sizing: border-box;
+ 
+  line-height: 0;
+  height:auto;
+  min-height:0px;
+
+
+  background: #eeeeee;
+  border-radius:10px;
+}
+
+
+
+
+.prompt-count {
+  font-size: 15px;
+  color: #666666;
+  margin-bottom: 28px;
+}
+
+
+
+
+.question-container {
+font-family: 'Press Start 2P', monospace;
+  font-size: clamp(22px, 3vw, 38px);
+  font-weight: bold;
+  line-height: 1.4;
+}
+
+
+
+
+
+
+/* BOTTOM CONTROLS */
+
+
+
+
+.bottom {
+
+  position: absolute;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 96%;
+  max-width: 1150px;
+  display: flex;
+  align-items: flex-end;
+  gap: 15px;
+}
+
+.answer-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.answer-feedback {
+  display: none;
+  margin: 0;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.answer-feedback.spellcheck {
+  color: #1976d2;
+}
+
+.answer-feedback.incorrect {
+  color: #c62828;
+}
+
+.answer-feedback.visible {
+  display: block;
+}
+
+
+/* TIMER */
+
+
+
+
+.timer {
+font-family: 'Press Start 2P', monospace;
+  flex: 0 0 115px;
+  height: 115px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eeeeee;
+  font-size: 30px;
+  font-weight: bold;
+}
+
+
+
+
+/* ANSWER */
+
+
+
+
+.answer {
+font-family: 'Press Start 2P', monospace;
+  width: 100%;
+  min-width: 0;
+  height: 100px;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #999999;
+  font-size: 20px;
+  color: #222222;
+}
+
+
+
+
+.answer:focus {
+  outline: 2px solid #555555;
+}
+
+
+
+
+/* DIVE BUTTON */
+
+
+
+
+.dive {
+font-family: 'Press Start 2P', monospace;
+  flex: 0 0 190px;
+  height: 100px;
+  background: #cccccc;
+  border:none;
+  border-radius:15px;
+  color: #222222;
+  font-size: 22px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+
+
+
+.dive:hover {
+  background: #bbbbbb;
+}
+
+
+
+
+.dive:active {
+  background: #aaaaaa;
+}
+
+
+/* POPUP BUTTON */
+
+
+.popup-overlay {
+   display: none;
+   position: fixed;
+   inset: 0;
+   background: rgba(0, 0, 0, 0.5);
+   z-index: 1000;
+   justify-content: center;
+   align-items: center;
+}
+
+
+.popup {
+font-family: 'Press Start 2P', monospace;
+   position: relative;
+   background: #e5e5e5;
+   width: 85%;
+   max-width: 450px;
+   padding: 40px 25px;
+   border-radius: 12px;
+
+
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   justify-content: center;
+
+
+   text-align: center;
+}
+
+
+
+
+
+
+#rankTitle {
+   color: #555;
+   font-size: 32px;
+   margin-bottom: 15px;
+}
+
+
+#resultTitle {
+   color: #333;
+   font-size: 22px;
+}
+
+
+#pointsEarned {
+ display:block;
+   color: #555;
+   font-size: 38px;
+   margin: 25px 0;
+   text-align:center;
+}
+
+
+#rankDescription {
+   color: #666;
+   margin-bottom: 30px;
+}
+
+
+.continue-button {
+    font-family: 'Press Start 2P', monospace;
+   background: #333;
+   color: white;
+   border: none;
+   padding: 14px 35px;
+   border-radius: 8px;
+   font-size: 16px;
+   cursor: pointer;
+}
+
+
+.continue-button:hover {
+   background: #555;
+}
+
+
+
+
+
+
+
+
+/* PHONE AND TABLET */
+
+
+
+
+@media (max-width: 650px) {
+
+
+
+
+  .game {
+      padding: 12px;
+  }
+
+
+
+
+  .stat {
+      min-width: 85px;
+      padding: 10px;
+  }
+
+
+
+
+  .stat strong {
+      font-size: 18px;
+  }
+
+
+
+
+  .progress-area {
+      left: 53.5%;
+      top: 22px;
+  }
+
+
+
+
+  .progress-label {
+      font-size: 11px;
+      padding: 8px 10px;
+  }
+
+
+
+
+  .prompt {
+      top: 18%;
+      width: 88%;
+      padding: 22px;
+  }
+
+  
+
+
+
+  .prompt-count {
+      margin-bottom: 20px;
+      font-size: 13px;
+  }
+
+
+
+
+  .question {
+      font-size: 22px;
+  }
+
+
+
+
+  .hint {
+      margin-top: 20px;
+      font-size: 12px;
+  }
+
+
+
+
+  .bottom {
+      width: 96%;
+      gap: 8px;
+      bottom: 18px;
+  }
+
+
+
+
+  .timer {
+      flex: 0 0 70px;
+      height: 70px;
+      font-size: 22px;
+      border-width: 3px;
+  }
+
+
+
+
+  .answer {
+      height: 75px;
+      padding: 8px;
+      font-size: 15px;
+  }
+
+  .answer-feedback {
+      font-size: 9px;
+  }
+
+
+  .dive {
+      flex: 0 0 20%;
+      height: 75px;
+      font-size: 16px;
+  }
+}
+
+
+.final-results {
+    font-family: 'Press Start 2P', monospace;
+    display: none;
+    min-height: 100vh;
+    width: 100%;
+    background: #ffffff;
+    color: #222222;
+    padding: 25px;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+    gap: 20px;
+}
+
+
+.final-results h1 {
+    font-size: 32px;
+    margin: 0;
+}
+
+
+.final-label {
+    color: #666666;
+    margin: 10px 0 -15px;
+}
+
+
+#finalRank {
+    font-size: 36px;
+    margin: 0;
+}
+
+
+.final-stats {
+    display: flex;
+    gap: 15px;
+    width: 100%;
+    max-width: 500px;
+}
+
+
+.final-stat {
+    background: #eeeeee;
+    border-radius: 8px;
+    padding: 20px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+
+.final-stat span {
+    color: #666666;
+    font-size: 13px;
+}
+
+
+.final-stat strong {
+    font-size: 28px;
+    color: #222222;
+}
+
+
+#finalDescription {
+    color: #666666;
+}
+
+
+.final-results button {
+    font-family: 'Press Start 2P', monospace;
+    background: #333333;
+    color: white;
+    border: none;
+    padding: 14px 30px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+
+@media (max-width: 500px) {
+    .final-stats {
+        flex-direction: column;
+    }
+}
+
+
+
 
