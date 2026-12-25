@@ -1,1 +1,265 @@
 
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monarchion</title>
+<link rel="stylesheet" href="style.css">
+
+
+
+
+<script src="script.js" defer></script>
+
+
+
+
+</head>
+
+
+
+
+<body>
+
+<div id="start-screen">
+    <h1>MONARCHION</h1>
+    <p>DAILY AP WORLD HISTORY CHALLENGE</p>
+
+    <div class="menu-buttons">
+        <button id="daily-btn">DAILY</button>
+        <button id="unlimited-btn">UNLIMITED</button>
+
+        <button id="party-btn" disabled>
+            CIVILIZATION PARTY
+            <span>COMING SOON</span>
+        </button>
+    </div>
+</div>
+
+
+
+<div id = "game"class="game">
+
+
+
+
+  <!-- DEPTH AND SCORE -->
+
+
+
+
+  <div class="hud">
+
+
+
+
+      <div class="stat">
+          <span class="label">JOURNEY</span>
+          <strong id="depth">0</strong>
+      </div>
+
+
+
+
+      <div class="stat right">
+          <span class="label">SCORE</span>
+          <strong id="score">0</strong>
+      </div>
+
+
+
+
+  </div>
+
+
+
+
+  <!-- PROMPT INDICATOR -->
+
+
+
+
+  <div class="progress-area">
+      <div class="progress-label">
+          <p id="prompt-top">PROMPT 1 OF 7</p>
+      </div>
+  </div>
+
+
+
+
+  <!-- QUESTION -->
+
+
+
+
+  <div class="prompt">
+
+
+
+
+      <div class="prompt-count">
+          <p id="prompt-question">PROMPT 1 OF 7</p>
+      </div>
+
+
+
+
+      <div class="question-container">
+          <p id="question">Name a major world empire introduced in unit 1 of AP World History<p>
+      </div>
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+
+
+
+  <!-- BOTTOM CONTROLS -->
+
+
+
+
+  <form class="bottom" id="answerForm" onsubmit="return false;">
+
+
+
+
+      <div class="timer" id="timer">
+          24
+      </div>
+
+
+
+      <div class="answer-area">
+          <p class="answer-feedback" id="answer-feedback" role="status" aria-live="polite"></p>
+          <input
+              class="answer"
+              id="answer"
+              type="text"
+              placeholder="Type one answer..."
+              autocomplete="off"
+          >
+      </div>
+
+
+
+
+      <button class="dive" type="submit">
+          DIVE
+      </button>
+
+
+
+
+  </form>
+
+
+
+
+</div>
+
+
+<div id="resultPopup" class="popup-overlay">
+   <div class="popup">
+
+
+     
+
+
+       <h1 id="rankTitle">NOBLE</h1>
+
+
+       <h2 id="resultTitle">Correct Answer!</h2>
+
+
+       <h1 id="pointsEarned"></h1>
+
+
+       <p id="rankDescription">
+           Genuinely impressive. Nice pull.
+       </p>
+
+
+       <button class="continue-button" onclick="continueQuestion()">
+           CONTINUE
+       </button>
+
+
+   </div>
+
+
+
+</div>
+
+
+<div id="finalResults" class="final-results">
+
+
+    <h1>JOURNEY COMPLETE</h1>
+
+
+    <p class="final-label">FINAL RANK</p>
+    <h2 id="finalRank">PEASANT</h2>
+
+
+    <div class="final-stats">
+
+
+        <div class="final-stat">
+            <span>FINAL SCORE</span>
+            <strong id="finalScore">0</strong>
+        </div>
+
+
+        <div class="final-stat">
+            <span>JOURNEY DEPTH</span>
+            <strong id="finalDepth">0</strong>
+        </div>
+
+
+    </div>
+
+
+    <p id="finalDescription">
+        Your journey has come to an end.
+    </p>
+
+
+    <button onclick="restartGame()">MENU</button>
+
+
+</div>
+
+
+
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
