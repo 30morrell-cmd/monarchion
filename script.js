@@ -1,4 +1,3 @@
-
 const startScreen = document.getElementById("start-screen");
 const answer = document.getElementById("answer");
 const submit = document.querySelector(".dive");
