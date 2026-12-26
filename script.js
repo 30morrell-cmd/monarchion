@@ -1,3 +1,4 @@
+
 const startScreen = document.getElementById("start-screen");
 const answer = document.getElementById("answer");
 const submit = document.querySelector(".dive");
@@ -26,6 +27,36 @@ document.getElementById("daily-btn").addEventListener("click", function() {
 
 document.getElementById("unlimited-btn").addEventListener("click", function() {
     startGame("unlimited");
+});
+
+const howToPlayButton = document.getElementById("how-to-play-btn");
+const howToPlayPopup = document.getElementById("how-to-play-popup");
+const closeHowToPlayButton = document.getElementById("close-how-to-play");
+
+function closeHowToPlay() {
+    howToPlayPopup.style.display = "none";
+    howToPlayPopup.setAttribute("aria-hidden", "true");
+    howToPlayButton.focus();
+}
+
+howToPlayButton.addEventListener("click", function() {
+    howToPlayPopup.style.display = "flex";
+    howToPlayPopup.setAttribute("aria-hidden", "false");
+    closeHowToPlayButton.focus();
+});
+
+closeHowToPlayButton.addEventListener("click", closeHowToPlay);
+
+howToPlayPopup.addEventListener("click", function(event) {
+    if (event.target === howToPlayPopup) {
+        closeHowToPlay();
+    }
+});
+
+document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape" && howToPlayPopup.style.display === "flex") {
+        closeHowToPlay();
+    }
 });
 
 function startGame(mode) {
@@ -326,16 +357,15 @@ function submitCurrentAnswer(event) {
         return;
     }
 
+    const containedMatch = findContainedAnswer(questionData, userAnswer);
+    if (containedMatch) {
+        offerSpellcheckCorrection(containedMatch.answer);
+        return;
+    }
+
     const fuzzyMatch = findClosestAnswer(questionData, userAnswer);
     if (fuzzyMatch) {
-        pendingSpellcheck = {
-            answer: fuzzyMatch.answer,
-            applied: false
-        };
-        setAnswerFeedback(
-            `Did you mean "${fuzzyMatch.answer}"? Press DIVE.`,
-            "spellcheck"
-        );
+        offerSpellcheckCorrection(fuzzyMatch.answer);
         return;
     }
 
@@ -354,6 +384,84 @@ function setAnswerFeedback(message, type) {
 function clearAnswerFeedback() {
     answerFeedback.textContent = "";
     answerFeedback.classList.remove("visible", "spellcheck", "incorrect");
+}
+
+function offerSpellcheckCorrection(correctedAnswer) {
+    pendingSpellcheck = {
+        answer: correctedAnswer,
+        applied: false
+    };
+    setAnswerFeedback(
+        `Did you mean "${correctedAnswer}"? Press DIVE.`,
+        "spellcheck"
+    );
+}
+
+function findContainedAnswer(questionData, userAnswer) {
+    const matches = new Map();
+
+    function addMatch(phrase, canonicalAnswer) {
+        const normalizedPhrase = phrase.toLowerCase();
+        if (!containsWholePhrase(userAnswer, normalizedPhrase)) {
+            return;
+        }
+
+        const tier = answerTierSettings.find(answerTier =>
+            questionData[answerTier.key].some(
+                candidate => candidate.toLowerCase() === canonicalAnswer.toLowerCase()
+            )
+        );
+        if (!tier) {
+            return;
+        }
+
+        const key = `${tier.key}:${canonicalAnswer.toLowerCase()}`;
+        const match = { tier, answer: canonicalAnswer, phraseLength: normalizedPhrase.length };
+        if (!matches.has(key) || matches.get(key).phraseLength < match.phraseLength) {
+            matches.set(key, match);
+        }
+    }
+
+    for (const tier of answerTierSettings) {
+        for (const candidate of questionData[tier.key]) {
+            addMatch(candidate, candidate);
+        }
+    }
+
+    for (const [alias, canonicalAnswer] of Object.entries(questionData.corrections)) {
+        addMatch(alias, canonicalAnswer);
+    }
+
+    const allMatches = [...matches.values()];
+    if (allMatches.length === 0) {
+        return null;
+    }
+
+    const longestMatchLength = Math.max(...allMatches.map(match => match.phraseLength));
+    const longestMatches = allMatches.filter(match => match.phraseLength === longestMatchLength);
+    const uniqueMatches = new Map(
+        longestMatches.map(match => [`${match.tier.key}:${match.answer.toLowerCase()}`, match])
+    );
+
+    return uniqueMatches.size === 1 ? uniqueMatches.values().next().value : null;
+}
+
+function containsWholePhrase(text, phrase) {
+    let matchIndex = text.indexOf(phrase);
+
+    while (matchIndex !== -1) {
+        const characterBefore = text[matchIndex - 1];
+        const characterAfter = text[matchIndex + phrase.length];
+        const isWordCharacter = character => character && /[a-z0-9]/i.test(character);
+
+        if (!isWordCharacter(characterBefore) && !isWordCharacter(characterAfter)) {
+            return true;
+        }
+
+        matchIndex = text.indexOf(phrase, matchIndex + 1);
+    }
+
+    return false;
 }
 
 function findClosestAnswer(questionData, userAnswer) {
@@ -839,30 +947,33 @@ const questionEightPlanktons = [
     "atlantic ocean",
     "pacific ocean",
     "indian ocean",
-    "mediterranean sea",
-    "caribbean sea"
+    
 ]
 
 const questionEightSchoolers = [
+    "mediterranean sea",
+    "caribbean sea",
     "red sea",
     "black sea",
-    "arabian sea",
-    "south china sea",
-    "persian gulf"
+    
 ]
 
 const questionEightRares = [
+    "arabian sea",
+    "south china sea",
+    "persian gulf",,
     "baltic sea",
+    
+]
+
+const questionEightDeepCuts = [
     "caspian sea",
     "north sea",
     "bay of bengal",
     "gulf of mexico",
     "gulf of guinea",
     "sea of japan",
-    "adriatic sea"
-]
-
-const questionEightDeepCuts = [
+    "adriatic sea",
     "sea of azov",
     "aral sea",
     "java sea",
@@ -960,21 +1071,22 @@ const questionNine = "Name a cash crop (1200–1750 CE)";
 
 const questionNinePlanktons = [
     "sugar",
-    "sugarcane",
     "tobacco",
     "cotton"
 ]
 
 const questionNineSchoolers = [
+    "sugarcane",
     "coffee",
-    "tea",
     "cacao",
     "cocoa",
-    "indigo",
-    "rice"
+    
 ]
 
 const questionNineRares = [
+    "indigo",
+    "rice",
+    "tea",
     "silk",
     "nutmeg",
     "cloves",
@@ -1187,15 +1299,22 @@ const questionNineCorrections = {
 const questionTen = "Name a trade city (1200–1750 CE)";
 
 const questionTenPlanktons = [
-    "venice",
+    
     "constantinople",
     "istanbul",
-    "baghdad",
-    "timbuktu",
+    
     
 ]
 
 const questionTenSchoolers = [
+    
+    "baghdad",
+    "timbuktu",
+   
+]
+
+const questionTenRares = [
+    "venice",
     "beijing",
     "cairo",
     "london",
@@ -1203,11 +1322,12 @@ const questionTenSchoolers = [
     "rome",
     "moscow",
     "delhi",
-]
-
-const questionTenRares = [
     "samarkand",
     "kashgar",
+    
+]
+
+const questionTenDeepCuts = [
     "malacca",
     "melaka",
     "calicut",
@@ -1256,10 +1376,10 @@ const questionTenRares = [
     "lima",
     "havana",
     "veracruz",
-    "acapulco"
+    "acapulco",
 ]
 
-const questionTenDeepCuts = [
+const questionTenKrillions = [
     "bukhara",
     "khiva",
     "merv",
@@ -1309,10 +1429,7 @@ const questionTenDeepCuts = [
     "cape coast",
     "luanda",
     "cusco",
-    "cuzco"
-]
-
-const questionTenKrillions = [
+    "cuzco",
     "dunhuang",
     "turpan",
     "khotan",
@@ -1992,31 +2109,36 @@ const questionElevenCorrections = {
 const questionTwelve = "Name a trade tax (1200 - 1750 CE)";
 
 const questionTwelvePlanktons = [
-    "tariff",
-    "tariffs",
+    "import tax",
+    "export tax",
+    
     
 ]
 
 const questionTwelveSchoolers = [
-    "import tax",
-    "export tax",
+    "tariff",
+    "tariffs",
     "customs duty",
     "customs",
     "toll",
     "tolls",
     "tribute",
-    "navigation acts",
-    "molasses act",
-    
 ]
 
 const questionTwelveRares = [
+    "navigation acts",
+    "tea tax",
+    "molasses act",
     "mit'a",
     "mita",
     "excise tax",
     "excise",
     "labor",
     "jizya",
+  
+]
+
+const questionTwelveDeepCuts = [
     "alcabala",
     "quinto",
     "royal fifth",
@@ -2027,10 +2149,11 @@ const questionTwelveRares = [
     "quota",
     "transit tax",
     "transit duty",
-    "port duty"
+    "port duty",
+   
 ]
 
-const questionTwelveDeepCuts = [
+const questionTwelveKrillions = [
     "sound dues",
     "sundzoll",
     "canton system duties",
@@ -2050,10 +2173,7 @@ const questionTwelveDeepCuts = [
     "baj",
     "damgha",
     "averia",
-    "almojarifazgo"
-]
-
-const questionTwelveKrillions = [
+    "almojarifazgo",
     "maksa",
     "maks",
     "mukus",
@@ -2079,6 +2199,7 @@ const questionTwelveKrillions = [
 ]
 
 const questionTwelveCorrections = {
+    "tea": "tea tax",
     "labor tax": "labor",
     "labor duties": "labor",
     "salt": "salt tax",
@@ -2223,14 +2344,19 @@ const questionThirteenPlanktons = [
     "republic",
     "democracy",
     "empire",
+    
+]
+
+const questionThirteenSchoolers = [
     "oligarchy",
     "aristocracy",
     "tyranny",
     "anarchy",
-    "dictatorship"
+    "dictatorship",
+    
 ]
 
-const questionThirteenSchoolers = [
+const questionThirteenRares = [
     "absolute monarchy",
     "theocracy",
     "feudalism",
@@ -2240,10 +2366,11 @@ const questionThirteenSchoolers = [
     "khanate",
     "city-state",
     "imperialism",
-    "direct democracy"
+    "direct democracy",
+    
 ]
 
-const questionThirteenRares = [
+const questionThirteenDeepCuts = [
     "autocracy",
     "despotism",
     "meritocracy",
@@ -2259,10 +2386,7 @@ const questionThirteenRares = [
     "puppet state",
     "divine right monarchy",
     "merchant republic",
-    "maritime republic"
-]
-
-const questionThirteenDeepCuts = [
+    "maritime republic",
     "imperial bureaucracy",
     "caesaropapism",
     "elective monarchy",
@@ -2922,6 +3046,501 @@ const questionFourteenCorrections = {
     "egyptian peasants": "fellahin"
 }
 
+const questionFifteen = "Name a colonial power (1200 - 1750 CE)";
+
+const questionFifteenPlanktons = [
+    "spain",
+    "britain",
+    "france",
+    "portugal",
+    "netherlands"
+]
+
+const questionFifteenSchoolers = [
+    "russia",
+    "ottoman empire",
+    "ming dynasty",
+    "qing dynasty",
+    "japan",
+    "mongol empire",
+    "venice"
+]
+
+const questionFifteenRares = [
+    "denmark-norway",
+    "sweden",
+    "scotland",
+    "genoa",
+    "oman",
+    "iberian union",
+    "dutch east india company",
+    "british east india company",
+    "habsburg empire"
+]
+
+const questionFifteenDeepCuts = [
+    "brandenburg-prussia",
+    "duchy of courland",
+    "knights hospitaller",
+    "crown of aragon",
+    "crown of castile",
+    "morocco",
+    "songhai empire",
+    "inca empire",
+    "aztec empire",
+    "majapahit",
+    "srivijaya",
+    "sultanate of aceh",
+    "sultanate of brunei"
+]
+
+const questionFifteenKrillions = [
+    "brandenburg african company",
+    "swedish africa company",
+    "danish east india company",
+    "danish west india company",
+    "french east india company",
+    "dutch west india company",
+    "muscovy company",
+    "virginia company",
+    "hudson's bay company",
+    "royal african company",
+    "teutonic order",
+    "republic of ragusa",
+    "republic of pisa",
+    "republic of amalfi",
+    "sultanate of kilwa",
+    "sultanate of zanzibar",
+    "yaruba dynasty",
+    "al said dynasty",
+    "sultanate of ternate",
+    "sultanate of tidore",
+    "sultanate of johor",
+    "sultanate of sulu",
+    "kingdom of ryukyu",
+    "chola dynasty",
+    "toungoo dynasty",
+    "ayutthaya kingdom"
+]
+
+const questionFifteenCorrections = {
+    "spanish empire": "spain",
+    "spanish": "spain",
+    "england": "britain",
+    "english": "britain",
+    "british empire": "britain",
+    "great britain": "britain",
+    "united kingdom": "britain",
+    "uk": "britain",
+    "french empire": "france",
+    "french": "france",
+    "portuguese empire": "portugal",
+    "portuguese": "portugal",
+    "dutch empire": "netherlands",
+    "holland": "netherlands",
+    "dutch republic": "netherlands",
+    "united provinces": "netherlands",
+    "united provinces of the netherlands": "netherlands",
+    "russian empire": "russia",
+    "russian": "russia",
+    "muscovy": "russia",
+    "moscovy": "russia",
+    "ottomans": "ottoman empire",
+    "ottoman empire": "ottoman empire",
+    "ottoman": "ottoman empire",
+    "ming": "ming dynasty",
+    "ming empire": "ming dynasty",
+    "ming china": "ming dynasty",
+    "qing": "qing dynasty",
+    "qing empire": "qing dynasty",
+    "ch'ing": "qing dynasty",
+    "ching dynasty": "qing dynasty",
+    "tokugawa shogunate": "japan",
+    "tokugawa": "japan",
+    "edo japan": "japan",
+    "japanese empire": "japan",
+    "mongols": "mongol empire",
+    "mongol": "mongol empire",
+    "mongolian empire": "mongol empire",
+    "venetian empire": "venice",
+    "venetian republic": "venice",
+    "venetians": "venice",
+    "denmark": "denmark-norway",
+    "danish empire": "denmark-norway",
+    "denmark norway": "denmark-norway",
+    "danish-norwegian empire": "denmark-norway",
+    "swedish empire": "sweden",
+    "swedish": "sweden",
+    "scottish empire": "scotland",
+    "scottish": "scotland",
+    "genoese empire": "genoa",
+    "genoese republic": "genoa",
+    "genovese": "genoa",
+    "omani empire": "oman",
+    "oman empire": "oman",
+    "omanis": "oman",
+    "spain-portugal": "iberian union",
+    "spain portugal": "iberian union",
+    "iberian union": "iberian union",
+    "union of the spanish and portuguese crowns": "iberian union",
+    "voc": "dutch east india company",
+    "dutch east india co": "dutch east india company",
+    "dutch east india company": "dutch east india company",
+    "vereinigde oostindische compagnie": "dutch east india company",
+    "vereenigde oostindische compagnie": "dutch east india company",
+    "eic": "british east india company",
+    "east india company": "british east india company",
+    "british eic": "british east india company",
+    "english east india company": "british east india company",
+    "east india co": "british east india company",
+    "austria": "habsburg empire",
+    "austrian empire": "habsburg empire",
+    "habsburgs": "habsburg empire",
+    "habsburg monarchy": "habsburg empire",
+    "brandenburg": "brandenburg-prussia",
+    "prussia": "brandenburg-prussia",
+    "brandenburg prussia": "brandenburg-prussia",
+    "brandenburg-prussia": "brandenburg-prussia",
+    "courland": "duchy of courland",
+    "duchy of courland and semigallia": "duchy of courland",
+    "courland and semigallia": "duchy of courland",
+    "knights of malta": "knights hospitaller",
+    "order of saint john": "knights hospitaller",
+    "order of st john": "knights hospitaller",
+    "hospitallers": "knights hospitaller",
+    "aragon": "crown of aragon",
+    "kingdom of aragon": "crown of aragon",
+    "castile": "crown of castile",
+    "kingdom of castile": "crown of castile",
+    "saadi dynasty": "morocco",
+    "saadian dynasty": "morocco",
+    "saadi morocco": "morocco",
+    "songhai": "songhai empire",
+    "songhay empire": "songhai empire",
+    "songhay": "songhai empire",
+    "incas": "inca empire",
+    "inca": "inca empire",
+    "aztecs": "aztec empire",
+    "aztec": "aztec empire",
+    "mexica empire": "aztec empire",
+    "majapahit empire": "majapahit",
+    "majapahits": "majapahit",
+    "srivijaya empire": "srivijaya",
+    "srivijayan empire": "srivijaya",
+    "aceh sultanate": "sultanate of aceh",
+    "aceh": "sultanate of aceh",
+    "brunei sultanate": "sultanate of brunei",
+    "brunei": "sultanate of brunei",
+    "wic": "dutch west india company",
+    "dutch west india co": "dutch west india company",
+    "west india company": "dutch west india company",
+    "teutonic knights": "teutonic order",
+    "order of teutonic knights": "teutonic order",
+    "dubrovnik": "republic of ragusa",
+    "ragusa": "republic of ragusa",
+    "pisa": "republic of pisa",
+    "amalfi": "republic of amalfi",
+    "ryukyu": "kingdom of ryukyu",
+    "ryukyu kingdom": "kingdom of ryukyu",
+    "cholas": "chola dynasty",
+    "chola empire": "chola dynasty",
+    "toungoo": "toungoo dynasty",
+    "taungoo dynasty": "toungoo dynasty",
+    "ayutthaya": "ayutthaya kingdom",
+    "kingdom of ayutthaya": "ayutthaya kingdom",
+    "brandenburg african co": "brandenburg african company",
+    "swedish africa co": "swedish africa company",
+    "danish east india co": "danish east india company",
+    "danish west india co": "danish west india company",
+    "french east india co": "french east india company",
+    "dutch west india co": "dutch west india company",
+    "muscovy company": "muscovy company",
+    "muscovite company": "muscovy company",
+    "virginia company of london": "virginia company",
+    "virginia company of plymouth": "virginia company",
+    "hudson bay company": "hudson's bay company",
+    "hbc": "hudson's bay company",
+    "royal african co": "royal african company",
+    "kilwa sultanate": "sultanate of kilwa",
+    "zanzibar sultanate": "sultanate of zanzibar",
+    "yaruba": "yaruba dynasty",
+    "yaaruba dynasty": "yaruba dynasty",
+    "al bu said dynasty": "al said dynasty",
+    "al-busaid dynasty": "al said dynasty",
+    "ternate sultanate": "sultanate of ternate",
+    "tidore sultanate": "sultanate of tidore",
+    "johor sultanate": "sultanate of johor",
+    "sulu sultanate": "sultanate of sulu",
+    "chola": "chola dynasty",
+    "burmese toungoo dynasty": "toungoo dynasty",
+    "siamese kingdom of ayutthaya": "ayutthaya kingdom"
+}
+
+const questionSixteen = "Name a historical landmark mentioned in the AMSCO (1200 - 1450 CE)";
+
+const questionSixteenPlanktons = [
+    "great wall of china",
+    
+    
+]
+
+const questionSixteenSchoolers = [
+    "hagia sophia",
+    "great zimbabwe",
+    "tenochtitlan",
+    "grand canal",
+    
+    
+]
+
+const questionSixteenRares = [
+    "alhambra",
+    "forbidden city",
+    "notre-dame de paris",
+    "angkor wat",
+    "qutb minar",
+    "chichen itza",
+    "house of wisdom",
+    "cahokia",
+    "chartres cathedral",
+    "great mosque of djenné",
+    
+]
+
+const questionSixteenDeepCuts = [
+    "borobudur",
+    "lalibela",
+    "great mosque of cordoba",
+    "great mosque of kilwa",
+    "sainte-chapelle",
+    "topkapı palace",
+    "florence cathedral",
+    "tower of london",
+    "sankore madrasa",
+    "mesa verde",
+    "djinguereber mosque",
+    "al-azhar mosque",
+    "al-qarawiyyin",
+    "bagan",
+    "konark sun temple",
+    "brihadisvara temple",
+    "sacsayhuamán",
+    "qorikancha",
+    "chan chan",
+    "karakorum",
+    "registan",
+    "kremlin",
+    "kinkaku-ji",
+    "krak des chevaliers"
+]
+
+const questionSixteenKrillions = [
+    "husuni kubwa",
+    "songo mnara",
+    "gedi ruins",
+    "mapungubwe",
+    "hampi",
+    "vijayanagara virupaksha temple",
+    "wat phu",
+    "bayon",
+    "sukhothai",
+    "monks mound",
+    "cliff palace",
+    "tiahuanaco",
+    "ollantaytambo",
+    "monte albán",
+    "palenque",
+    "uxmal",
+    "kutubiyya mosque",
+    "hassan tower",
+    "ibn tulun mosque",
+    "citadel of aleppo",
+    "malbork castle",
+    "uspensky cathedral",
+    "prambanan"
+]
+
+const questionSixteenCorrections = {
+    "great wall" : "great wall of china",
+    "gwoc" : "great wall of china",
+    "chinese great wall" : "great wall of china",
+    "great-wall-of-china" : "great wall of china",
+    "wall of china" : "great wall of china",
+    "wall" : "great wall of china",
+    "forbidden city of beijing": "forbidden city",
+    "palace museum": "forbidden city",
+    "zimbabwe": "great zimbabwe",
+    "zimbabwe ruins": "great zimbabwe",
+    "notre dame": "notre-dame de paris",
+    "notre-dame": "notre-dame de paris",
+    "notre dame cathedral": "notre-dame de paris",
+    "alhambra palace": "alhambra",
+    "the alhambra": "alhambra",
+    "angkor": "angkor wat",
+    "santa sophia": "hagia sophia",
+    "qutub minar": "qutb minar",
+    "chichen": "chichen itza",
+    "baghdad house of wisdom": "house of wisdom",
+    "cahokia mounds": "cahokia",
+    "chartres": "chartres cathedral",
+    "sainte chapelle": "sainte-chapelle",
+    "saint chapelle": "sainte-chapelle",
+    "djenne": "great mosque of djenné",
+    "djenne mosque": "great mosque of djenné",
+    "great mosque of djenne": "great mosque of djenné",
+    "mosque of djenne": "great mosque of djenné",
+    "rock-hewn churches of lalibela": "lalibela",
+    "churches of lalibela": "lalibela",
+    "bete giyorgis": "lalibela",
+    "mezquita": "great mosque of cordoba",
+    "cordoba mosque": "great mosque of cordoba",
+    "kilwa" :  "great mosque of kilwa",
+    "konark": "konark sun temple",
+    "kilwa mosque": "great mosque of kilwa",
+    "topkapi": "topkapı palace",
+    "topkapi palace": "topkapı palace",
+    "duomo": "florence cathedral",
+    "duomo di firenze": "florence cathedral",
+    "il duomo": "florence cathedral",
+    "santa maria del fiore": "florence cathedral",
+    "the tower": "tower of london",
+    "sankore": "sankore madrasa",
+    "university of sankore": "sankore madrasa",
+    "djinguereber": "djinguereber mosque",
+    "timbuktu mosque": "djinguereber mosque",
+    "al-azhar": "al-azhar mosque",
+    "al-azhar university": "al-azhar mosque",
+    "qarawiyyin": "al-qarawiyyin",
+    "university of al-qarawiyyin": "al-qarawiyyin",
+    "pagan": "bagan",
+    "konark": "konark sun temple",
+    "sun temple": "konark sun temple",
+    "brihadishvara temple": "brihadisvara temple",
+    "sacsayhuaman": "sacsayhuamán",
+    "coricancha": "qorikancha",
+    "temple of the sun": "qorikancha",
+    "the registan": "registan",
+    "moscow kremlin": "kremlin",
+    "the kremlin": "kremlin",
+    "kinkakuji": "kinkaku-ji",
+    "golden pavilion": "kinkaku-ji",
+    "temple of the golden pavilion": "kinkaku-ji",
+    "gedi": "gedi ruins",
+    "hampi ruins": "hampi",
+    "virupaksha temple": "vijayanagara virupaksha temple",
+    "tiwanaku": "tiahuanaco",
+    "monte alban": "monte albán",
+    "kutubiyya": "kutubiyya mosque",
+    "koutoubia": "kutubiyya mosque",
+    "ibn tulun": "ibn tulun mosque",
+    "malbork": "malbork castle",
+    "assumption cathedral": "uspensky cathedral"
+}
+
+const questionSeventeen = "Name a state that used gunpowder weapons to expand (1200 - 1450 CE)";
+
+const questionSeventeenPlanktons = [
+    "mongol empire",
+    "song dynasty",
+    "yuan dynasty",
+    "ming dynasty",
+    "ottoman empire"
+]
+
+const questionSeventeenSchoolers = [
+    "mamluk sultanate",
+    "kingdom of england",
+    "kingdom of france",
+    "timurid empire",
+    "delhi sultanate"
+]
+
+const questionSeventeenRares = [
+    "ilkhanate",
+    "golden horde",
+    "chagatai khanate",
+    "crown of castile",
+    "kingdom of portugal",
+    "grand duchy of moscow",
+    "vijayanagara empire",
+    "bahmani sultanate"
+]
+
+const questionSeventeenDeepCuts = [
+    "jin dynasty",
+    "southern song dynasty",
+    "joseon dynasty",
+    "goryeo dynasty",
+    "republic of venice",
+    "hungarian kingdom",
+    "polish-lithuanian union",
+    "bohemian kingdom",
+    "hussites"
+]
+
+const questionSeventeenKrillions = [
+    "majapahit",
+    "đại việt",
+    "tran dynasty",
+    "le dynasty",
+    "kingdom of ava",
+    "lan na",
+    "sultanate of granada",
+    "emirate of granada",
+    "teutonic order",
+    "duchy of burgundy",
+    "swiss confederacy",
+    "novgorod republic",
+    "sultanate of rum"
+]
+
+const questionSeventeenCorrections = {
+    "russians" : "golden horde",
+    "mongols": "mongol empire",
+    "song": "song dynasty",
+    "yuan": "yuan dynasty",
+    "ming": "ming dynasty",
+    "ottomans": "ottoman empire",
+    "ottoman beylik": "ottoman empire",
+    "mamluks": "mamluk sultanate",
+    "mamluk empire": "mamluk sultanate",
+    "england": "kingdom of england",
+    "france": "kingdom of france",
+    "timurids": "timurid empire",
+    "timur": "timurid empire",
+    "tamerlane": "timurid empire",
+    "delhi": "delhi sultanate",
+    "castile": "crown of castile",
+    "spain": "crown of castile",
+    "portugal": "kingdom of portugal",
+    "muscovy": "grand duchy of moscow",
+    "moscow": "grand duchy of moscow",
+    "vijayanagara": "vijayanagara empire",
+    "bahmani": "bahmani sultanate",
+    "jurchen jin": "jin dynasty",
+    "jin": "jin dynasty",
+    "southern song": "southern song dynasty",
+    "joseon": "joseon dynasty",
+    "korea": "joseon dynasty",
+    "goryeo": "goryeo dynasty",
+    "koryo": "goryeo dynasty",
+    "venice": "republic of venice",
+    "venetian republic": "republic of venice",
+    "hungary": "hungarian kingdom",
+    "kingdom of hungary": "hungarian kingdom",
+    "poland-lithuania": "polish-lithuanian union",
+    "bohemia": "bohemian kingdom",
+    "kingdom of bohemia": "bohemian kingdom",
+    "dai viet": "đại việt",
+    "vietnam": "đại việt",
+    "ava": "kingdom of ava",
+    "granada": "sultanate of granada",
+    "teutonic knights": "teutonic order",
+    "burgundy": "duchy of burgundy",
+    "switzerland": "swiss confederacy",
+    "novgorod": "novgorod republic"
+}
+
 const questionBank = [
     {
         prompt: questionOne,
@@ -3048,11 +3667,38 @@ const questionBank = [
         deepCuts: questionFourteenDeepCuts,
         krillions: questionFourteenKrillions,
         corrections: questionFourteenCorrections
+    },
+    {
+        prompt: questionFifteen,
+        planktons: questionFifteenPlanktons,
+        schoolers: questionFifteenSchoolers,
+        rares: questionFifteenRares,
+        deepCuts: questionFifteenDeepCuts,
+        krillions: questionFifteenKrillions,
+        corrections: questionFifteenCorrections
+    },
+    {
+        prompt: questionSixteen,
+        planktons: questionSixteenPlanktons,
+        schoolers: questionSixteenSchoolers,
+        rares: questionSixteenRares,
+        deepCuts: questionSixteenDeepCuts,
+        krillions: questionSixteenKrillions,
+        corrections: questionSixteenCorrections
+    },
+    {
+        prompt: questionSeventeen,
+        planktons: questionSeventeenPlanktons,
+        schoolers: questionSeventeenSchoolers,
+        rares: questionSeventeenRares,
+        deepCuts: questionSeventeenDeepCuts,
+        krillions: questionSeventeenKrillions,
+        corrections: questionSeventeenCorrections
     }
 ];
 
 const allQuestions = questionBank.map(question => question.prompt);
 
-let dailyQuestions = [8, 9, 10, 11, 12, 13, 14];
+let dailyQuestions = [17, 16, 10, 11, 12, 13, 14];
 
 let questionOrder = [];
